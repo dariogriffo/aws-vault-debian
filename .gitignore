@@ -1,0 +1,21 @@
+# .deb Packages
+*.deb
+
+# Source packages
+*.dsc
+*.orig.tar.gz
+*.debian.tar.xz
+
+# Downloaded / extracted upstream release artifacts
+aws-vault-linux-*/
+aws-vault-linux-*.sha256
+aws-vault-[0-9]*/
+aws-vault-src-*.tar.gz
+/completions/
+/usr/
+/DEBIAN/
+/t/
+.aws_vault_release_name
+
+.idea/*
+.DS_Store

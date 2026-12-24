@@ -1,0 +1,8 @@
+aws-vault (FULL_VERSION) stable; urgency=low
+
+  ## v7.19.7 (2026-12-17)
+
+  - Dependency updates (Go modules group, ByteNess/aws-vault#537).
+
+  The complete upstream changelog lives at
+  https://github.com/ByteNess/aws-vault/releases

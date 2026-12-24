@@ -1,0 +1,59 @@
+#!/usr/bin/make -f
+DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
+aws_vault_VERSION := $(shell dpkg-parsechangelog -S Version | sed 's/[-~].*//')
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+# Upstream tags carry a "v" prefix (e.g. v7.19.7); the Linux assets are bare
+# binaries named aws-vault-linux-<amd64|arm64|ppc64le>, checked against
+# upstream's aws-vault_sha256_checksums.txt. They link only libc.so.6
+# (GLIBC_2.34) but are UPX-compressed, which hides that from dh_shlibdeps, so
+# the libc6 floor is written in debian/control. The binary is prebuilt rather
+# than compiled from the orig tarball, like the Docker path.
+override_dh_auto_build:
+	@set -e; arch="$(DEB_HOST_ARCH)"; \
+	case "$$arch" in \
+		amd64) upstream_arch=amd64 ;; \
+		arm64) upstream_arch=arm64 ;; \
+		ppc64el) upstream_arch=ppc64le ;; \
+		*) echo "Unsupported architecture: $$arch"; exit 1 ;; \
+	esac; \
+	aws_vault_RELEASE="aws-vault-linux-$$upstream_arch"; \
+	URL="https://github.com/ByteNess/aws-vault/releases/download/v$(aws_vault_VERSION)"; \
+	echo "Downloading $$aws_vault_RELEASE for $(aws_vault_VERSION)..."; \
+	rm -rf "$$aws_vault_RELEASE"; \
+	mkdir -p "$$aws_vault_RELEASE"; \
+	wget -q -O "$$aws_vault_RELEASE/$$aws_vault_RELEASE" "$$URL/$$aws_vault_RELEASE"; \
+	wget -q -O aws-vault_sha256_checksums.txt "$$URL/aws-vault_sha256_checksums.txt"; \
+	grep "  $$aws_vault_RELEASE\$$" aws-vault_sha256_checksums.txt | (cd "$$aws_vault_RELEASE" && sha256sum -c --quiet -); \
+	rm -f aws-vault_sha256_checksums.txt; \
+	mv "$$aws_vault_RELEASE/$$aws_vault_RELEASE" "$$aws_vault_RELEASE/aws-vault"; \
+	chmod +x "$$aws_vault_RELEASE/aws-vault"; \
+	echo "$$aws_vault_RELEASE" > .aws_vault_release_name
+
+# The binary, plus the completions from upstream's contrib/completions in the
+# orig tarball (the same files Homebrew installs), in the vendor directories.
+override_dh_auto_install:
+	@set -e; aws_vault_RELEASE=$$(cat .aws_vault_release_name); \
+	install -D -m 755 "$$aws_vault_RELEASE/aws-vault" debian/aws-vault/usr/bin/aws-vault; \
+	install -D -m 644 contrib/completions/bash/aws-vault.bash debian/aws-vault/usr/share/bash-completion/completions/aws-vault; \
+	install -D -m 644 contrib/completions/zsh/aws-vault.zsh debian/aws-vault/usr/share/zsh/vendor-completions/_aws-vault; \
+	install -D -m 644 contrib/completions/fish/aws-vault.fish debian/aws-vault/usr/share/fish/vendor_completions.d/aws-vault.fish
+
+override_dh_auto_test:
+
+override_dh_auto_clean:
+	@if [ -f .aws_vault_release_name ]; then \
+		aws_vault_RELEASE=$$(cat .aws_vault_release_name); \
+		rm -rf "$$aws_vault_RELEASE" .aws_vault_release_name || true; \
+	fi
+
+# Stripping would break the UPX-compressed binary; keep upstream's bytes.
+override_dh_strip:
+
+override_dh_dwz:
+
+override_dh_shlibdeps:

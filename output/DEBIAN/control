@@ -1,0 +1,26 @@
+Source: aws-vault
+Section: utils
+Priority: optional
+Maintainer: Dario Griffo <dariogriffo@gmail.com>
+Homepage: https://github.com/ByteNess/aws-vault
+Package: aws-vault
+Version: aws_vault_VERSION-BUILD_VERSION~griffo
+Architecture: SUPPORTED_ARCHITECTURES
+Depends: libc6 (>= 2.34), ca-certificates
+Suggests: gnome-keyring | kwallet6 | libkf5wallet-bin, pass, xdg-utils, zenity | kdialog, yubikey-manager
+Description: store AWS credentials in a keyring and use them safely
+ aws-vault keeps IAM access keys in a secure keyring instead of plain-text
+ ~/.aws/credentials, and hands short-lived STS session credentials to the
+ commands that need them: aws-vault exec <profile> -- <command> sets them in
+ the environment or serves them from a local credential server. It handles
+ MFA, role assumption, IAM Identity Center (SSO), key rotation and console
+ sign-in (aws-vault login).
+ .
+ The keyring backend is chosen with --backend or AWS_VAULT_BACKEND. On Linux:
+ secret-service (the default: GNOME Keyring, KWallet 6, KeePassXC), kwallet,
+ pass, keyctl (the kernel keyring), file (encrypted files, for headless
+ machines), and 1Password, Proton Pass and oo7. No backend is pulled in by
+ this package; install the one you use.
+ .
+ This is ByteNess/aws-vault, the maintained fork of 99designs/aws-vault,
+ installed as /usr/bin/aws-vault with bash, zsh and fish completions.
